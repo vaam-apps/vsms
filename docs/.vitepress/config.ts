@@ -127,6 +127,7 @@ export default defineMd3Config({
         text: "Roadmap",
         items: [
           { text: "Roadmap", link: "/roadmap" },
+          { text: "What blocks production", link: "/roadmap-production-blockers" },
           { text: "Open questions", link: `${repo}/blob/main/OPEN_QUESTIONS.md` },
         ],
       },
