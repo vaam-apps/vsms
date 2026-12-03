@@ -19,6 +19,9 @@ export default defineMd3Config({
   // and is served at /runbooks/, next to where its sources live.
   rewrites: { "_runbooks/:runbook": "runbooks/:runbook" },
 
+  // Pages for agents (*.agent.md) are read in the repository, not on the site.
+  srcExclude: ["**/*.agent.md"],
+
   markdown: {
     // GitHub's heading ids: the docs link to each other by them.
     anchor: { slugify: githubSlug },
@@ -64,7 +67,7 @@ export default defineMd3Config({
 
     nav: [
       { text: "Get started", link: "/what-is-vsms", activeMatch: "^/what-is-vsms" },
-      { text: "Integrate", link: "/integrating", activeMatch: "^/(integrating|sdks)" },
+      { text: "Integrate", link: "/integrating", activeMatch: "^/(integrating|sdks|receiving-webhooks|webhook-signing)" },
       { text: "Architecture", link: "/architecture", activeMatch: "^/(architecture|design/)" },
       { text: "Runbooks", link: "/runbooks/", activeMatch: "^/runbooks/" },
       {
@@ -87,6 +90,7 @@ export default defineMd3Config({
         text: "Getting started",
         items: [
           { text: "What is vsms?", link: "/what-is-vsms" },
+          { text: "A tour of the repository", link: "/repository-tour" },
           { text: "Local development", link: "/runbooks/local-development" },
           { text: "Showcase (published images)", link: "/runbooks/showcase" },
           { text: "First-time setup, the long way", link: "/runbooks/getting-started" },
@@ -96,6 +100,8 @@ export default defineMd3Config({
         text: "Integrating",
         items: [
           { text: "Integrating with vsms", link: "/integrating" },
+          { text: "Receiving webhooks", link: "/receiving-webhooks" },
+          { text: "Webhook delivery modes", link: "/webhook-signing" },
           { text: "SDKs", link: "/sdks" },
         ],
       },
@@ -103,13 +109,14 @@ export default defineMd3Config({
         text: "Architecture and design",
         items: [
           { text: "Architecture", link: "/architecture" },
+          { text: "Architecture (arc42)", link: "/architecture/README" },
           { text: "Multi-country", link: "/design/multi-country" },
           { text: "Console redesign", link: "/design/console-redesign" },
+          { text: "Console redesign: decisions", link: "/design/console-redesign-decisions" },
+          { text: "Console redesign: components and layout", link: "/design/console-redesign-components-and-layout" },
+          { text: "Console redesign: build order and risks", link: "/design/console-redesign-build-order-and-risks" },
           { text: "Console pairing", link: "/design/console-pairing" },
-          { text: "Frontend package audit", link: "/design/frontend-package-audit" },
-          { text: "better-auth evaluation", link: "/design/better-auth-evaluation" },
-          { text: "ADR: GDPR readiness", link: "/design/gdpr-engineering-readiness-adr" },
-          { text: "RFC: GDPR readiness", link: "/design/gdpr-engineering-readiness-rfc" },
+          { text: "Console pairing: the key's life", link: "/design/console-pairing-key-life" },
         ],
       },
       {
@@ -121,6 +128,9 @@ export default defineMd3Config({
           { text: "Alerting", link: "/runbooks/alerting" },
           { text: "Running the CI gate locally", link: "/runbooks/testing" },
           { text: "Releasing the SDKs", link: "/runbooks/releasing-sdks" },
+          { text: "Pull request titles and releases", link: "/releasing" },
+          { text: "Changing the schema", link: "/changing-the-schema" },
+          { text: "R1: the raw SQL exceptions", link: "/raw-sql-exceptions" },
           { text: "#160: integration story", link: "/runbooks/e2e-integration" },
           { text: "#64: grey-route validation", link: "/runbooks/grey-route-validation" },
           { text: "#36: real handset gate", link: "/runbooks/36-handset-gate" },
@@ -131,12 +141,18 @@ export default defineMd3Config({
         text: "Roadmap",
         items: [
           { text: "Roadmap", link: "/roadmap" },
+          { text: "What blocks production", link: "/roadmap-production-blockers" },
           { text: "Open questions", link: `${repo}/blob/main/OPEN_QUESTIONS.md` },
+          { text: "Known limitations", link: "/known-limitations" },
+          { text: "Framework questions", link: "/framework-questions" },
         ],
       },
       {
         text: "Legal",
-        items: [{ text: "Data retention briefing", link: "/legal/retention-briefing" }],
+        items: [
+          { text: "Data retention briefing", link: "/legal/retention-briefing" },
+          { text: "What waits on the answer", link: "/legal/retention-briefing-pending" },
+        ],
       },
     ],
 

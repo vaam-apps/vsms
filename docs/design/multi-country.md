@@ -27,13 +27,13 @@ careful about.** `sms-msisdn`'s hand-rolled plan gets two things right that a na
 misses: the `63x`/`643`–`649` blocks are syntactically well-formed but unallocated, and the `88x`
 toll-free range is 8 digits where every other number is 9. libphonenumber agrees on both, unprompted:
 
-| input | today's `sms-msisdn` | libphonenumber |
-|---|---|---|
-| `+237677123456` | `Mobile` | `Mobile`, valid |
-| `+237222123456` | `FixedLine` | `FixedLine`, valid |
-| `+237631234567` | `Unallocated` | `Unknown`, **invalid** |
-| `+23788123456` | `TollFree` | `TollFree`, valid |
-| `677123456`, `00237677123456` | normalised | normalised identically |
+| input                         | today's `sms-msisdn` | libphonenumber         |
+| ----------------------------- | -------------------- | ---------------------- |
+| `+237677123456`               | `Mobile`             | `Mobile`, valid        |
+| `+237222123456`               | `FixedLine`          | `FixedLine`, valid     |
+| `+237631234567`               | `Unallocated`        | `Unknown`, **invalid** |
+| `+23788123456`                | `TollFree`           | `TollFree`, valid      |
+| `677123456`, `00237677123456` | normalised           | normalised identically |
 
 That is a validation of the existing crate, not a reason to distrust it. The swap widens it rather
 than correcting it.
@@ -221,24 +221,5 @@ market and none is fixed by the staging below.
 
 ## Staging
 
-Each stage is independently shippable and independently useful.
+The staging plan is kept in the maintainers' context repository.
 
-| stage | change | breaks | tracked |
-|---|---|---|---|
-| 1 | `sms-msisdn` parses every country, Cameroon stays the default region | nothing | **landed** |
-| 2 | country as a column, and the globally-unique prefix index | schema | #356 |
-| 3 | money carries its currency, and provider selection stops comparing across them | schema and published wire, v0.4.0 | #357 |
-| 4 | operator becomes a `MobileNetwork` reference | schema | #358 |
-| 5 | per-country policy, on a real timezone database | schema | #359 |
-
-Stage 1 alone lets a customer's numbers be parsed and validated correctly, which is the gate
-everything else sits behind. It landed with two findings this document did not anticipate: the
-12-character floor on `Message.msisdn` refused Denmark, Norway and Iceland outright, and the
-`phonenumber` dependency brings an unmaintained-crate advisory that is unreachable on the targets
-this workspace builds. Both are recorded in `AGENTS.md`'s own stage 1 section.
-
-Two things outside the stages are tracked because no stage fixes them: the unbuilt
-`AggregatorHttpProvider` (#360), which gates every market outside Cameroon and is the one obstacle
-here that gates revenue rather than correctness, and `Message.costXaf` having no writer at all
-(#361), which makes two documents wrong today and is worth correcting before stage 3 renames the
-field.
