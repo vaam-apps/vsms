@@ -47,6 +47,14 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
+      # No Markdown page over 2,400 words (a 10-minute read), and the agent
+      # guide within its word budget. Node's standard library only.
+      - name: Page length
+        run: node ci/docs-check/page-length.mjs
+
+      - name: Agent guide budget
+        run: node ci/docs-check/context-budget.mjs --strict AGENTS.md CLAUDE.md
+
       - name: Install docs dependencies
         working-directory: docs
         run: pnpm install --frozen-lockfile
