@@ -12,7 +12,6 @@ import { readFileSync } from 'node:fs';
 
 const MAX = 2400;
 const DEFERRED = new Set([
-  'docs/architecture.md', // .xtask/src/bootstrap_sql.rs reads §2.10 (4,952 words); .xtask/src/parity.rs reads its state diagrams
   'backends/crates/sms-test-support/src/lib.md', // include_str! module doc
   'backends/crates/sms-worker/src/claim.md', // include_str! module doc
   'backends/crates/sms-worker/src/hooks.md', // include_str! module doc

@@ -40,7 +40,7 @@ Step 5 is not redundant with step 4, and the distinction has bitten this project
 
 ## Schema constraints that are not obvious
 
-Every one of these was found by running the toolchain, not by reading its documentation. [§2.0](architecture.md#20-grammar-and-emitter-constraints) has the full table with the exact error each produces.
+Every one of these was found by running the toolchain, not by reading its documentation. [§2.0](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#20-grammar-and-emitter-constraints) has the full table with the exact error each produces.
 
 - **Exactly one whitespace character** between a field name and its type. No column alignment — `id  Cuid` fails with `invalid type reference:`.
 - **The parser is line-based.** An `@@allow` cannot wrap onto a second line.

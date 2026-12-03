@@ -4,7 +4,7 @@ What order the work happens in, what genuinely blocks what, and what has to be t
 
 **This file is about sequencing.** It deliberately does *not* restate two things that live elsewhere and would drift here:
 
-- **Per-milestone acceptance gates** — [`architecture.md` §12](architecture.md#12-milestones) is the spec. If this file and §12 disagree about what a milestone *means*, §12 wins.
+- **Per-milestone acceptance gates** — [`architecture.md` §12](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#12-milestones) is the spec. If this file and §12 disagree about what a milestone *means*, §12 wins.
 - **Live status** — GitHub Issues and Milestones are the tracker. `gh issue list --milestone "M3 — Events and webhooks"` is always more current than any prose here.
 
 > **VS-4 (2026-10-27).** The embedded OpenID Provider and the human OAuth plane are deleted

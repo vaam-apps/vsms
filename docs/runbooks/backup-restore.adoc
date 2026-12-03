@@ -11,7 +11,7 @@ while building this.
 
 == Decision: pg_dump, not WAL archiving
 
-link:../architecture.md#92-deployment[`docs/architecture.md` §9.2] mentions
+link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#92-deployment[`docs/architecture.md` §9.2] mentions
 "Postgres with WAL archiving to object storage plus nightly ``pg_dump``" in
 the same breath. This deployment builds only the second half, and that is
 a deliberate choice, not a shortcut waiting to be finished:

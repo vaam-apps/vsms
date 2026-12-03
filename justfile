@@ -897,7 +897,7 @@ ci-inner:
 
 	step 22 22 "Mermaid diagrams parse (no browser)"
 	( cd ci/mermaid-parse && npm ci )
-	node ci/mermaid-parse/parse.mjs docs/architecture.md
+	node ci/mermaid-parse/parse.mjs docs/state-machines.md
 	node ci/mermaid-parse/parse.mjs docs/roadmap.md
 
 	echo

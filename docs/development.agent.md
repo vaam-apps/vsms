@@ -4,7 +4,7 @@ For agents. The page for people is [CONTRIBUTING.md](../CONTRIBUTING.md). The se
 
 ## Layout
 
-`crates/` is libraries, `app/` is binaries, and the dependency arrow only points from `app/` into `crates/`. Internal crates are wired through `[workspace.dependencies]` path entries, so versions and features are set once at the root. Same split as `lightbridge-authz`, for the same reasons. Full tree in [§11](architecture.md#11-repository-layout).
+`crates/` is libraries, `app/` is binaries, and the dependency arrow only points from `app/` into `crates/`. Internal crates are wired through `[workspace.dependencies]` path entries, so versions and features are set once at the root. Same split as `lightbridge-authz`, for the same reasons. Full tree in [§11](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#11-repository-layout).
 
 ## Stack, pinned
 
