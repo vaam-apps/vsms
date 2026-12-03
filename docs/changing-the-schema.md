@@ -4,7 +4,7 @@ This page is a part of [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Changing the schema
 
-`schemas/vsms.cstack` is the source of truth for the model layer. `0002_bootstrap` is generated from §2.10 of the design doc, so the document and the SQL cannot drift.
+`schemas/vsms.cstack` is the source of truth for the model layer. `0002_bootstrap` is generated from `schemas/bootstrap.sql`, and `cargo xtask bootstrap-sql-check` fails when the two drift.
 
 ```bash
 # 1. edit schemas/vsms.cstack
@@ -21,7 +21,7 @@ cratestack migrate diff --schema schemas/vsms.cstack \
 # migration — then: rm -f backends/migrations/postgres/schema.snapshot.json
 # (this repo doesn't commit it — see AGENTS.md's "Regenerating migrations")
 
-# 3. if you touched §2.10 of the design doc, regenerate the bootstrap SQL
+# 3. if you touched schemas/bootstrap.sql, regenerate the bootstrap SQL
 cargo xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql
 
 # 4. prove it applies to an empty database, and that the machines still hold
