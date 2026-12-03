@@ -64,7 +64,7 @@ export default defineMd3Config({
 
     nav: [
       { text: "Get started", link: "/what-is-vsms", activeMatch: "^/what-is-vsms" },
-      { text: "Integrate", link: "/integrating", activeMatch: "^/(integrating|sdks)" },
+      { text: "Integrate", link: "/integrating", activeMatch: "^/(integrating|sdks|receiving-webhooks|webhook-signing)" },
       { text: "Architecture", link: "/architecture", activeMatch: "^/(architecture|design/)" },
       { text: "Runbooks", link: "/runbooks/", activeMatch: "^/runbooks/" },
       {
@@ -96,6 +96,8 @@ export default defineMd3Config({
         text: "Integrating",
         items: [
           { text: "Integrating with vsms", link: "/integrating" },
+          { text: "Receiving webhooks", link: "/receiving-webhooks" },
+          { text: "Webhook delivery modes", link: "/webhook-signing" },
           { text: "SDKs", link: "/sdks" },
         ],
       },
