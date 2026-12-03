@@ -19,6 +19,9 @@ export default defineMd3Config({
   // and is served at /runbooks/, next to where its sources live.
   rewrites: { "_runbooks/:runbook": "runbooks/:runbook" },
 
+  // Pages for agents (*.agent.md) are read in the repository, not on the site.
+  srcExclude: ["**/*.agent.md"],
+
   markdown: {
     // GitHub's heading ids: the docs link to each other by them.
     anchor: { slugify: githubSlug },
