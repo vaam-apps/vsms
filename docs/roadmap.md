@@ -7,18 +7,6 @@ What order the work happens in, what genuinely blocks what, and what has to be t
 - **Per-milestone acceptance gates** — [`architecture.md` §12](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#12-milestones) is the spec. If this file and §12 disagree about what a milestone *means*, §12 wins.
 - **Live status** — GitHub Issues and Milestones are the tracker. `gh issue list --milestone "M3 — Events and webhooks"` is always more current than any prose here.
 
-> **VS-4 (2026-10-27).** The embedded OpenID Provider and the human OAuth plane are deleted
-> (`docs/architecture.md` §4.3): `sms-auth`, `/token`, `/jwks.json`, discovery, `/login`, the Keycloak
-> broker, the password store, `sms-fake-oidc` and `authkestra` (all since restored behind configuration, below). Everything below that describes M1's
-> token issuance, the human login (#194), single sign-on or the demo's "provisioned client" is the
-> history of what was built, kept unrewritten; the signed transport (§4.0) replaced all of it.
->
-> **Partly restored, behind configuration (owner ruling R5, 2026-10-27).** `auth.methods` and `op:` bring
-> the provider back for machine callers (VSA-3a, VSA-3b) and `human_login:` brings `/login`, the password
-> store and the `authorization_code` flow back for the console (VSA-4a); the API accepts a person's
-> access token since VSA-4b (never as an `owner` or an `admin`), and single sign-on is back under `human_login.sso` (VSA-4c). `docs/architecture.md` §4.10 is the
-> reference; this file's sequencing does not change.
-
 The status column below is a **dated snapshot**, not a source of truth. This repo has been bitten four separate times by documentation asserting something the code did not do (see `AGENTS.md`'s corrections on the M1 `/token` claim, `rust-version`, the `/token` rate-limiting table row, and OTP body storage), so treat any status claim older than its date with suspicion and check the tracker.
 
 ---
@@ -87,7 +75,22 @@ flowchart TB
 
 ## What actually blocks first production traffic
 
-The list is on its own page: [what blocks first production traffic](roadmap-production-blockers.md#what-actually-blocks-first-production-traffic).
+This is the part milestone numbering hides. **Phase 4 is not a prerequisite.** A single-operator gateway that only reaches Orange subscribers is a smaller product, not an unsafe one — losing MTN traffic is a commercial limitation, and #63's failover is a resilience upgrade over a system that already delivers. Nor does first traffic have to wait for an Orange or MTN contract: `aws_sms` (AWS End User Messaging SMS, `docs/runbooks/aws-sms.adoc`) can carry go-live traffic on its own, at the cost of item 5 below.
+
+Items 1 to 3 of this list are resolved: M3, the diagnostic core of M4 and the compliance items of M6. Their record left this page on 2026-12-03.
+
+What does block it:
+
+4. **No message from this system has ever reached a real handset.** `docs/runbooks/36-handset-gate.adoc` is M2's own acceptance gate and still requires a human with a real Orange account and a real phone: a message reaching `delivered` within 15 seconds, and a human-timed `kill -9` against a real — not mocked — provider. Everything automated around it (the chaos suite, `sms-fake-orange`'s fault injection, the kill-9 reclaim gate) proves how *this system* behaves under faults. None of it proves Orange behaves the way this code assumes. `OPEN_QUESTIONS.md` §2.2.
+
+   This is the item most likely to be mistaken for done, because every milestone gate that *can* be automated has been. It cannot, and nothing in CI will ever turn it green.
+
+   **Status 2026-09-17: blocked on physical presence. It was also blocked on engineering, which nobody knew until Orange's own DLR documentation was read properly.** That earlier "not on engineering" claim was wrong, and is corrected here rather than quietly edited away: `sms-provider-orange-cm`'s DLR parser expected `deliveryInfo` to be an array where Orange sends a single object, so **no real Orange delivery receipt could ever have parsed** — #36's core assertion (a real handset reaching `delivered` within 15s) would have failed with a phone in hand, for a reason the whole live suite was blind to because `sms-fake-orange` emitted the same wrong shape. That, the `202`-instead-of-`200` acknowledgement, and a progress-report mapping that silently destroyed a message's retry path are all fixed (see `AGENTS.md`'s own section on it). The gate is now genuinely physical-presence-blocked, which is what this line previously claimed prematurely. `v0.3.0` shipped with #36 and #65 deliberately open. The maintainer is in Germany; Orange's SMS Cameroon product delivers only to Cameroon numbers, so nothing can be tested toward a German phone, and a German SIM roaming in Cameroon receives via its home operator and proves nothing about MTN or Orange delivery. What can be done remotely is the Orange developer-portal app registration; what cannot is the Orange Money bundle top-up and the handset observation. The runbook is written to be handed to a person in Cameroon with a phone and a terminal — that is the intended way to close it. #65's second, engineering-side precondition is **resolved as of 2026-09-17**: `sms-provider-mtn`'s request/response shape was a documented placeholder, and is now rewritten against MTN's real Swagger (vendored in-crate; see §6.2 and `OPEN_QUESTIONS.md` §2.1). The maintainer's call was to target **MTN direct (MADAPI)** rather than a licensed aggregator, which also sets aside §6.4's sender-ID pre-registration argument for going via one. The adapter is wired into `sms-worker`'s provider registry and `sms-gateway`'s DLR route, so what #65 now needs is a real MTN account and a human in Cameroon with a phone — credentials and physical presence, not engineering. Note MTN DLRs must be switched on (`requestDeliveryReceipt` plus a registered `deliveryReportUrl`), which is an API call and therefore automatable, unlike Orange's manual whitelisting ticket.
+
+5. **Cross-border authorisation, if AWS is the provider.** Sending through `aws_sms` hands every recipient number and message body to AWS in a Region outside Cameroon, and Law No. 2024/017 requires prior authorisation for any cross-border transfer of personal data (`OPEN_QUESTIONS.md` §1.5). Nothing in vsms can grant or substitute for that; the runbook makes clearing it the first prerequisite. This is a blocker only for traffic that goes through AWS. Orange and MTN through their own APIs have a simpler position, which is one reason to move traffic back to them once their contracts exist. The adapter itself is built and tested against fakes and AWS's published formats, but, like item 4, has never run against a live account.
+6. **Decision #4 below** — though note it gates M7 only, not first traffic.
+
+---
 
 ## Multi-country: a new dimension across every phase, decided 2026-09-11
 
@@ -138,20 +141,6 @@ Belongs to the maintainer, not to engineering. Not answerable by reading more co
 | [`OPEN_QUESTIONS.md` §1.5 — cross-border transfer to AWS](../OPEN_QUESTIONS.md) | **Go-live on `aws_sms`.** Sending numbers and bodies to AWS needs prior authorisation under Law No. 2024/017 (or a decision that the deployment is out of scope). Does not block Orange or MTN traffic.                                                  | Open  |
 
 Three earlier decisions are settled and recorded: [#3](https://github.com/vymalo/vsms/issues/3) (hosting), [#6](https://github.com/vymalo/vsms/issues/6) (`authkestra-op` stays, pinned exactly), and [#5](https://github.com/vymalo/vsms/issues/5) (**2026-08-11**: 90-day minimisation, no split ledger — Law 2010/012 art. 25's ten-year traffic-data requirement is left to infrastructure-level retention outside vsms's own schema, not a parallel table inside it; see `architecture.md` §10 and #67's own PR). `docs/legal/retention-briefing.md` reflected the still-open question and is now stale on this point — the maintainer decided ahead of counsel's answer, not after it.
-
----
-
-## Already built, ahead of its milestone
-
-Worth knowing so it isn't rebuilt. None of this appears complete in the milestone counts, because it was infrastructure rather than a numbered story:
-
-- **Deployment** — `deploy/` carries a Caddy-edge compose stack, a Helm chart, musl/distroless images for both binaries, an advisory-lock-guarded migrate job (`backends/apps/sms-migrate`), and a GHCR release workflow. Since 2026-09-04 a fresh deployment is one `sms-gateway bootstrap` (console steps optional, per R4) plus `create-app`; the console key is provisioned by a `provision-console-client`/`secrets-fix-perms` one-shot pair with real uid handling, and every image reference carries an owner knob because the repository has moved twice, to `vaam-store` and then to `vaam-apps` (the current default).
-- **A third provider, AWS End User Messaging SMS** — `backends/crates/sms-provider-aws-sms` (key `aws_sms`), built so go-live need not wait on the Orange and MTN contracts, with delivery receipts via a signed Amazon SNS callback authenticated by the new `SmsProvider::authenticate_callback` hook. No routing code changed: weights, priority bands and failover already cover splitting traffic between it and the operator routes. Operator procedure: `docs/runbooks/aws-sms.adoc`. Its data-residency prerequisite is a blocker (item 5 above), and it has not run against a live AWS account.
-- **Backup and restore** — `deploy/backup-tool` (`vsms-backup backup`/`restore`/`restore-drill`, a Rust rewrite of the original shell scripts) and a real restore drill (#69, the one M6 story already closed).
-- **A working demo, with an evaluator** — `just demo` brings up Postgres, a signing key, a provisioned client, a fake Orange, the gateway, the worker (all six roles, `hooks` included) and the console, then runs `examples/node/demo-app`, which sends an OTP over `private_key_jwt`, receives the signed webhooks, verifies them, and exits non-zero unless the message reached `delivered` with at least one verified webhook (2026-09-04). `--profile demo` alone gives the same proof without the console.
-- **A GHCR-only showcase** — `compose.demo.yaml` runs the same shape of demo from published images alone (no `cargo build`, no host binaries), with a `console` Compose profile keeping the admin console optional per R4. See that file's own header for how it differs from `compose.yml` and `deploy/docker-compose.yml`.
-- **Integration surface** — `sdks/rust/vsms-sdk-rust`, `@vaam-apps/vsms-node` (`sdks/node/vsms-sdk-node`), a generated TypeScript client, and runnable Rust/Node examples including a webhook receiver.
-- **CI that actually gates** — the live-Postgres suites run on every PR (they were silently skipped until #118), plus `cargo deny`, R1/R2 rule checks, three-machine state-machine parity, and browserless mermaid parsing. Since 2026-09-04 the same 22-step gate runs locally as `just ci` on a host with only docker, compose and just (`docs/runbooks/testing.adoc`).
 
 ---
 
