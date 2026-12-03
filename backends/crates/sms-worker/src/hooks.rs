@@ -1,4 +1,5 @@
 #![doc = include_str!("hooks.md")]
+#![doc = include_str!("hooks_sending.md")]
 
 use std::sync::LazyLock;
 use std::time::{Duration as StdDuration, Instant};
