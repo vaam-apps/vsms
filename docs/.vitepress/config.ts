@@ -107,7 +107,11 @@ export default defineMd3Config({
           { text: "Architecture", link: "/architecture" },
           { text: "Multi-country", link: "/design/multi-country" },
           { text: "Console redesign", link: "/design/console-redesign" },
+          { text: "Console redesign: decisions", link: "/design/console-redesign-decisions" },
+          { text: "Console redesign: components and layout", link: "/design/console-redesign-components-and-layout" },
+          { text: "Console redesign: build order and risks", link: "/design/console-redesign-build-order-and-risks" },
           { text: "Console pairing", link: "/design/console-pairing" },
+          { text: "Console pairing: the key's life", link: "/design/console-pairing-key-life" },
         ],
       },
       {
