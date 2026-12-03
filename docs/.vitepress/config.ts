@@ -140,7 +140,10 @@ export default defineMd3Config({
       },
       {
         text: "Legal",
-        items: [{ text: "Data retention briefing", link: "/legal/retention-briefing" }],
+        items: [
+          { text: "Data retention briefing", link: "/legal/retention-briefing" },
+          { text: "What waits on the answer", link: "/legal/retention-briefing-pending" },
+        ],
       },
     ],
 
