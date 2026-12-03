@@ -87,6 +87,7 @@ export default defineMd3Config({
         text: "Getting started",
         items: [
           { text: "What is vsms?", link: "/what-is-vsms" },
+          { text: "A tour of the repository", link: "/repository-tour" },
           { text: "Local development", link: "/runbooks/local-development" },
           { text: "Showcase (published images)", link: "/runbooks/showcase" },
           { text: "First-time setup, the long way", link: "/runbooks/getting-started" },
