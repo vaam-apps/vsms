@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.1](https://github.com/vaam-apps/vsms/compare/v0.11.0...v0.11.1) (2026-12-03)
+
+
+### Documentation
+
+* move the design spec and the pages code read, and give their readers new sources ([#478](https://github.com/vaam-apps/vsms/issues/478)) ([a0e1059](https://github.com/vaam-apps/vsms/commit/a0e10597e762078616423e195e45a4a9e8090bd0))
+* split every page under 2,400 words, trim the agent guide and add a small arc42 ([#476](https://github.com/vaam-apps/vsms/issues/476)) ([aecdc9f](https://github.com/vaam-apps/vsms/commit/aecdc9f3dcbb22ff969ce08171539c18795fde8c))
+
 ## [0.11.0](https://github.com/vaam-apps/vsms/compare/v0.10.0...v0.11.0) (2026-11-03)
 
 
