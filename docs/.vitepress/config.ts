@@ -105,6 +105,7 @@ export default defineMd3Config({
         text: "Architecture and design",
         items: [
           { text: "Architecture", link: "/architecture" },
+          { text: "Architecture (arc42)", link: "/architecture/README" },
           { text: "Multi-country", link: "/design/multi-country" },
           { text: "Console redesign", link: "/design/console-redesign" },
           { text: "Console redesign: decisions", link: "/design/console-redesign-decisions" },
