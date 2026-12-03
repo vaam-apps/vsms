@@ -7,7 +7,7 @@ Staff sign in to the admin console with their identity-provider account
 the console's OpenID Provider, and only the one step "who is this human?" is
 handed to Keycloak. This is the operator's half -- configuring Keycloak, the
 gateway, and what to do when it misbehaves. The design and its reasoning are
-in link:../architecture.md#single-sign-on-vsa-4c[the "Single sign-on" section
+in link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#single-sign-on-vsa-4c[the "Single sign-on" section
 of the design doc's §4.10].
 
 [NOTE]

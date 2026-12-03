@@ -5,7 +5,7 @@ A2P SMS gateway, **Cameroon-first and extensible to any country**. OTP and notif
 ## Read first
 
 - [`docs/design/multi-country.md`](docs/design/multi-country.md) before you touch numbers, money, operators or quiet hours. Cameroon is the default case, not the only one.
-- [`docs/architecture.md`](docs/architecture.md) before a design decision. It is the spec.
+- [`docs/architecture.md`](docs/architecture.md) before a design decision. It says where each part of the spec is now.
 
 ## Commands
 
@@ -15,7 +15,7 @@ Prefer `just`: its recipes cap `CARGO_BUILD_JOBS`.
 - `just ci`: the whole CI gate. It needs only Docker, Compose and `just`.
 - `just test-live`: the live-Postgres suites. Never run two at once.
 - `just demo`: the full stack on one machine.
-- After you edit §2.10 of the spec: `cargo xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql`.
+- After you edit `schemas/bootstrap.sql`: `cargo xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql`.
 
 More: [`docs/development.agent.md`](docs/development.agent.md).
 

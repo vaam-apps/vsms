@@ -1,7 +1,7 @@
 # Architecture (arc42)
 
-A short arc42 description of vsms, one file per section. The full spec is
-[`docs/architecture.md`](../architecture.md); these pages summarise it and link to it.
+A short arc42 description of vsms, one file per section. The pages summarise the design spec,
+which left this repository on 2026-12-03; [`docs/architecture.md`](../architecture.md) says where it went.
 
 | Section                   | File                                                         | Last checked against the code |
 | ------------------------- | ------------------------------------------------------------ | ----------------------------- |

@@ -3,25 +3,18 @@
 // read), counted as `wc -w` does. Node standard library only. Run by
 // .github/workflows/docs.yml from the repository root.
 //
-// Exempt: changelogs, licences, vendored skills, and the pages below, which
-// cannot be split without a code change (see the pull request that added
-// this check). A later change may port this check to `cargo xtask`.
+// Exempt: changelogs, licences and vendored skills. A later change may port
+// this check to `cargo xtask`.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const MAX = 2400;
-const DEFERRED = new Set([
-  'docs/architecture.md', // .xtask/src/bootstrap_sql.rs reads §2.10 (4,952 words); .xtask/src/parity.rs reads its state diagrams
-  'backends/crates/sms-test-support/src/lib.md', // include_str! module doc
-  'backends/crates/sms-worker/src/claim.md', // include_str! module doc
-  'backends/crates/sms-worker/src/hooks.md', // include_str! module doc
-]);
 const EXEMPT = /(^|\/)(CHANGELOG|LICEN[CS]E)[^/]*$|^\.(claude|agents)\/skills\//;
 
 const files = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' })
   .split('\n')
-  .filter((f) => f && !EXEMPT.test(f) && !DEFERRED.has(f));
+  .filter((f) => f && !EXEMPT.test(f));
 let over = 0;
 for (const f of files) {
   const words = readFileSync(f, 'utf8').split(/\s+/).filter(Boolean).length;

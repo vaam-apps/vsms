@@ -277,7 +277,7 @@ schema-check:
 docs-pdf:
 	{{_cargo}} xtask docs-pdf
 
-# Regenerate 0002_bootstrap from §2.10 of the design doc
+# Regenerate 0002_bootstrap from schemas/bootstrap.sql
 bootstrap-sql:
 	{{_cargo}} xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql
 
@@ -897,7 +897,7 @@ ci-inner:
 
 	step 22 22 "Mermaid diagrams parse (no browser)"
 	( cd ci/mermaid-parse && npm ci )
-	node ci/mermaid-parse/parse.mjs docs/architecture.md
+	node ci/mermaid-parse/parse.mjs docs/state-machines.md
 	node ci/mermaid-parse/parse.mjs docs/roadmap.md
 
 	echo

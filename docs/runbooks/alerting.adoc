@@ -6,7 +6,7 @@ https://github.com/vymalo/vsms/issues/70[#70]/https://github.com/vymalo/vsms/iss
 epic https://github.com/vymalo/vsms/issues/66[#66], plus two more from
 https://github.com/vymalo/vsms/issues/64[#64] (grey-route detection,
 epic https://github.com/vymalo/vsms/issues/60[#60]). §9.1 of
-link:../architecture.md#91-observability[the design doc] is the spec #70/#71
+link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#91-observability[the design doc] is the spec #70/#71
 implement; link:../../backends/crates/sms-metrics/src/lib.rs[`backends/crates/sms-metrics/src/lib.rs`]'s
 own module doc is the authoritative reference for what each metric
 measures and why it's shaped the way it is. This file is the operator-

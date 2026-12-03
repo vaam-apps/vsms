@@ -51,4 +51,4 @@ Three findings shaped the schema more than any product requirement, and each is 
 - **Any `@default(...)` excludes a field from the create input** — literals included. A `@default` on something a caller must set makes it unwritable. It's kept only where being unsettable is the point, such as `Message.state`, which is why no client can create a message that is already `delivered`.
 - **`@server_only` excludes a field from create *and* update**, so it can never be populated at all. It is for columns the database owns, not for secrets you write.
 
-None of these are documented upstream. Every framework constraint found this way — not just these three — is recorded in [§2.0](architecture.md#20-grammar-and-emitter-constraints) with the exact error each one produces, and in `AGENTS.md` with the story of how it was found.
+None of these are documented upstream. Every framework constraint found this way — not just these three — is recorded in [§2.0](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#20-grammar-and-emitter-constraints) with the exact error each one produces, and in `AGENTS.md` with the story of how it was found.

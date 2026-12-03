@@ -3,7 +3,7 @@
 //! Port of the deleted `ci/assert-state-machine-parity.py`. Legal edges live
 //! in `message_state_transitions` / `job_state_transitions` /
 //! `attempt_state_transitions`; triggers reject everything else with
-//! SQLSTATE `SM001`. The diagrams in the design doc are what people
+//! SQLSTATE `SM001`. The diagrams in `docs/state-machines.md` are what people
 //! actually read. When the two drift, the first symptom is a production
 //! `SM001` on a transition that looks perfectly legal in the diagram — a
 //! failure that is confusing precisely because the documentation is wrong.
@@ -17,7 +17,7 @@ use std::path::Path;
 
 use regex::{Regex, RegexBuilder};
 
-const DOC: &str = "docs/architecture.md";
+const DOC: &str = "docs/state-machines.md";
 const SQL: &str = "backends/migrations/postgres/0002_bootstrap/up.sql";
 
 /// mermaid's start/end pseudo-state. Entry into the initial state and exit

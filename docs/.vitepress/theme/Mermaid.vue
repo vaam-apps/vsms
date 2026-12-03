@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Draws a ```mermaid block (docs/architecture.md and docs/roadmap.md carry
+// Draws a ```mermaid block (docs/state-machines.md and docs/roadmap.md carry
 // several) in the site's own colours, light or dark. Until it has drawn, and
 // wherever JavaScript does not run, the highlighted source shows instead.
 import { useData } from "vitepress";

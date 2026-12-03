@@ -105,8 +105,8 @@ fn help_text() -> &'static str {
      secret-env-args       no clap arg bound to a secret env var prints its value in --help\n  \
      config-literal-secrets no committed livemode config/application*.yml carries a literal secret\n  \
      chart-render          helm lint --strict and helm template the chart; the overlay ConfigMap is the one mounted; every guard fires (needs helm)\n  \
-     bootstrap-sql <out>   regenerate 0002_bootstrap/up.sql from docs/architecture.md §2.10\n  \
-     bootstrap-sql-check   fail if 0002_bootstrap/up.sql has drifted from the design doc\n  \
+     bootstrap-sql <out>   regenerate 0002_bootstrap/up.sql from schemas/bootstrap.sql\n  \
+     bootstrap-sql-check   fail if 0002_bootstrap/up.sql has drifted from schemas/bootstrap.sql\n  \
      sdk-schema-check      fail if the vendored SDK schema has drifted\n  \
      sdk-parity-check      fail if the Rust and Node SDKs would bind different bytes (audience, one operation table, the webhook delivery contract)\n  \
      sdk-schema-vendor     refresh the vendored SDK schema copy\n  \

@@ -9,7 +9,7 @@ exists so the system can carry real traffic while the Orange and MTN contracts
 are pending, and it stays useful afterwards as a second route for the same
 numbers. The crate's own description is in
 `backends/crates/sms-provider-aws-sms/src/lib.md`; the design-doc summary is
-link:../architecture.md#62-adapters[§6.2]. This page is the operator's half:
+link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#62-adapters[§6.2]. This page is the operator's half:
 what to create in AWS, what to set in vsms, how to check it, and how to move
 traffic between providers.
 
@@ -23,7 +23,7 @@ go-live.
 
 == Data residency: a blocker, not a footnote
 
-link:../architecture.md#13-risks-and-open-questions[§13 of the design doc] (item 1; also `AGENTS.md`, "Open questions") records that Cameroon's Law No. 2024/017
+link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#13-risks-and-open-questions[§13 of the design doc] (item 1; also `AGENTS.md`, "Open questions") records that Cameroon's Law No. 2024/017
 requires prior authorisation for cross-border transfers of personal data, and
 that "legitimate interest" is not a lawful basis for one. A recipient's phone
 number is personal data, and an OTP or notification body usually is as well.
@@ -777,7 +777,7 @@ confirmation (see <<known-limits>>).
 Routing is data: rows of `Route` (priority, weight, `matchOperator`,
 `matchClass`, `matchAppId`, `matchPrefix`, `providerId`, `enabled`), evaluated
 by the pure engine in `backends/crates/sms-routing`
-(link:../architecture.md#63-routing[§6.3]).
+(link:https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#63-routing[§6.3]).
 
 How a decision is made, in order:
 

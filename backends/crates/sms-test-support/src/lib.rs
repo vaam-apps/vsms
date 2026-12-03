@@ -1,4 +1,5 @@
 #![doc = include_str!("lib.md")]
+#![doc = include_str!("lib_database.md")]
 
 pub mod config;
 pub mod sealed;

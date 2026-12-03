@@ -1,4 +1,5 @@
 #![doc = include_str!("claim.md")]
+#![doc = include_str!("claim_backlog.md")]
 
 use std::collections::HashSet;
 

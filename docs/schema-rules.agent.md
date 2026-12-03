@@ -15,7 +15,7 @@ Full reasoning in [CONTRIBUTING.md](../CONTRIBUTING.md). In short:
 
 ## Framework constraints that are not in any documentation
 
-Each of these was found by running the toolchain. Each will silently waste an afternoon. Full table with exact error text in [§2.0](architecture.md#20-grammar-and-emitter-constraints).
+Each of these was found by running the toolchain. Each will silently waste an afternoon. Full table with exact error text in [§2.0](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#20-grammar-and-emitter-constraints).
 
 **Will not compile / will not parse:**
 
@@ -81,7 +81,7 @@ db.message().update(id).set(UpdateMessageInput { ..Default::default() })
 
 ## Milestone 0 crates — what was non-obvious
 
-`sms-encoding` and `sms-msisdn` are done ([§3.3](architecture.md#33-encoding--write-this-crate-first), [§3.4](architecture.md#34-msisdn-normalisation)). Findings that weren't in the design doc's prose and would otherwise get rediscovered the hard way:
+`sms-encoding` and `sms-msisdn` are done ([§3.3](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#33-encoding--write-this-crate-first), [§3.4](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#34-msisdn-normalisation)). Findings that weren't in the design doc's prose and would otherwise get rediscovered the hard way:
 
 - **Segment counting is a packing loop, not division.** A GSM-7 escape pair (`€`, `[`, …) or a UTF-16 surrogate pair (emoji) must not straddle a segment boundary. `ceil(length / per_segment)` undercounts by one on exactly the bodies where the straddle happens — see `backends/crates/sms-encoding/src/segment.rs`.
 - **Most uppercase accented vowels are *not* in GSM-7, even though the lowercase forms are.** `à è ù ì ò` are single septets; `À È Ù Ì Ò` are not — only `É` made it into the default alphabet. A body that's one segment in sentence case can become UCS-2 the moment it's upper-cased (e.g. shouty confirmation codes). `Ä Ö Ñ Ü` and their lowercase forms are all encodable either case.
@@ -89,4 +89,4 @@ db.message().update(id).set(UpdateMessageInput { ..Default::default() })
 - **Cameroon's numbering plan puts a chunk of mobile numbers in the `2xx` range, not `6xx`.** Camtel mobile is `242`/`243`, sitting inside the fixed-line leading digit `2`. A classifier that assumes "starts with 6 = mobile, starts with 2 = fixed" misclassifies it.
 - **`63x` and `643`–`649` are syntactically well-formed 9-digit numbers in no assigned block.** They need a distinct outcome (`Unallocated`) from both "wrong length" and "known-but-not-mobile" — collapsing them into a generic parse failure loses the operator-relevant distinction.
 - **The `88x` toll-free/shared-cost range is 6–7 digits after the prefix, i.e. 8 total digits, not 9** — the one legitimate 8-digit number in the plan. It has to be special-cased before the generic "8 digits = pre-2014 legacy number" rejection, or every toll-free number gets misdiagnosed as a legacy number that needs a `6`/`2` prefix guess.
-- **`OperatorPrefixTable` ships with zero built-in rows on purpose** ([§3.4](architecture.md#34-msisdn-normalisation) is explicit that prefix routing "must never be load-bearing"). The table type does longest-prefix-match lookup only; the actual MTN/Orange/Camtel prefix data belongs in the database, seeded and corrected from observed DLRs, not compiled into the crate.
+- **`OperatorPrefixTable` ships with zero built-in rows on purpose** ([§3.4](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#34-msisdn-normalisation) is explicit that prefix routing "must never be load-bearing"). The table type does longest-prefix-match lookup only; the actual MTN/Orange/Camtel prefix data belongs in the database, seeded and corrected from observed DLRs, not compiled into the crate.

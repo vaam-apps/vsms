@@ -68,7 +68,7 @@ export default defineMd3Config({
     nav: [
       { text: "Get started", link: "/what-is-vsms", activeMatch: "^/what-is-vsms" },
       { text: "Integrate", link: "/integrating", activeMatch: "^/(integrating|sdks|receiving-webhooks|webhook-signing)" },
-      { text: "Architecture", link: "/architecture", activeMatch: "^/(architecture|design/)" },
+      { text: "Architecture", link: "/architecture/README", activeMatch: "^/(architecture|state-machines|design/)" },
       { text: "Runbooks", link: "/runbooks/", activeMatch: "^/runbooks/" },
       {
         text: "More",
@@ -108,8 +108,9 @@ export default defineMd3Config({
       {
         text: "Architecture and design",
         items: [
-          { text: "Architecture", link: "/architecture" },
           { text: "Architecture (arc42)", link: "/architecture/README" },
+          { text: "State machines", link: "/state-machines" },
+          { text: "The design spec (moved)", link: "/architecture" },
           { text: "Multi-country", link: "/design/multi-country" },
           { text: "Console redesign", link: "/design/console-redesign" },
           { text: "Console redesign: decisions", link: "/design/console-redesign-decisions" },
@@ -141,7 +142,6 @@ export default defineMd3Config({
         text: "Roadmap",
         items: [
           { text: "Roadmap", link: "/roadmap" },
-          { text: "What blocks production", link: "/roadmap-production-blockers" },
           { text: "Open questions", link: `${repo}/blob/main/OPEN_QUESTIONS.md` },
           { text: "Known limitations", link: "/known-limitations" },
           { text: "Framework questions", link: "/framework-questions" },

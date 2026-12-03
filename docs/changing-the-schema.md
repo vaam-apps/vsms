@@ -4,7 +4,7 @@ This page is a part of [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Changing the schema
 
-`schemas/vsms.cstack` is the source of truth for the model layer. `0002_bootstrap` is generated from §2.10 of the design doc, so the document and the SQL cannot drift.
+`schemas/vsms.cstack` is the source of truth for the model layer. `0002_bootstrap` is generated from `schemas/bootstrap.sql`, and `cargo xtask bootstrap-sql-check` fails when the two drift.
 
 ```bash
 # 1. edit schemas/vsms.cstack
@@ -21,7 +21,7 @@ cratestack migrate diff --schema schemas/vsms.cstack \
 # migration — then: rm -f backends/migrations/postgres/schema.snapshot.json
 # (this repo doesn't commit it — see AGENTS.md's "Regenerating migrations")
 
-# 3. if you touched §2.10 of the design doc, regenerate the bootstrap SQL
+# 3. if you touched schemas/bootstrap.sql, regenerate the bootstrap SQL
 cargo xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql
 
 # 4. prove it applies to an empty database, and that the machines still hold
@@ -40,7 +40,7 @@ Step 5 is not redundant with step 4, and the distinction has bitten this project
 
 ## Schema constraints that are not obvious
 
-Every one of these was found by running the toolchain, not by reading its documentation. [§2.0](architecture.md#20-grammar-and-emitter-constraints) has the full table with the exact error each produces.
+Every one of these was found by running the toolchain, not by reading its documentation. [§2.0](https://github.com/vaam-apps/vsms/blob/aecdc9f/docs/architecture.md#20-grammar-and-emitter-constraints) has the full table with the exact error each produces.
 
 - **Exactly one whitespace character** between a field name and its type. No column alignment — `id  Cuid` fails with `invalid type reference:`.
 - **The parser is line-based.** An `@@allow` cannot wrap onto a second line.

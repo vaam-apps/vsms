@@ -1,66 +1,50 @@
 //! Regenerate `backends/migrations/postgres/0002_bootstrap/up.sql` from
-//! §2.10 of `docs/architecture.md`.
+//! `schemas/bootstrap.sql`.
 //!
-//! Port of the deleted `ci/gen-bootstrap-sql.py`. This is the highest-risk
-//! script in the whole `xtask` port: its output IS a committed migration,
-//! applied to real databases, and a subtly-wrong port would not fail loudly
-//! — it would silently generate a migration that differs from what a human
-//! reviewing the diff expects. The porting discipline was: read the Python
-//! source as a literal byte-manipulation spec, not as "generate roughly the
-//! same SQL", and verify the two produce byte-identical output before
-//! trusting this file at all (see the PR description for the empty `diff`).
+//! `schemas/bootstrap.sql` holds the hand-written SQL: identifier and
+//! timestamp defaults, the `updated_at` trigger, the state machines, indexes
+//! and foreign keys. Until the docs revamp of 2026-12-03 it lived as the
+//! eleven fenced `sql` blocks of §2.10 of `docs/architecture.md`, and this
+//! module sliced them out of the page. The file is those blocks, cut by
+//! the same rules (each block right-trimmed, one `\n` appended, blocks
+//! joined with a blank line), so the output is byte-identical.
 //!
-//! # What the Python did, translated line for line
+//! Port of the deleted `ci/gen-bootstrap-sql.py`. Its output IS a committed
+//! migration, applied to real databases, so a subtle change here would not
+//! fail loudly: it would generate a migration that differs from what a
+//! reviewer expects. `cargo xtask bootstrap-sql-check` diffs the generated
+//! file against the committed one on every run of the `migrations` job.
 //!
-//! 1. Slice `docs/architecture.md` between the first `### 2.10 Hand-written
-//!    SQL` and the first `## 3. The send path` (Python's `str.index`, i.e.
-//!    the first occurrence of each — replicated with [`str::find`]).
-//! 2. Extract every ```` ```sql\n...``` ```` fenced block in that slice, in
-//!    document order.
-//! 3. Right-trim each block, append one `\n`, and join the blocks with a
-//!    single `\n` separator — which, because each already ends in `\n`,
-//!    produces a **blank line between blocks**, not a bare newline. This
-//!    is the one step where "equivalent" and "identical" diverge easily —
-//!    a naive re-join without replicating that has the same table of
-//!    contents but a different byte stream.
-//! 4. Replace two literal, multi-line "`-- ... repeat for every table using
+//! # What it does
+//!
+//! 1. Read `schemas/bootstrap.sql`.
+//! 2. Replace two literal, multi-line "`-- ... repeat for every table using
 //!    @use(Timestamps)`" placeholders with one generated block per
-//!    timestamped table — the search text keeps the doc's own (17- and
-//!    4-space) indentation, the *generated replacement* uses its own (12-
-//!    and 4-space) indentation, and those are deliberately different
-//!    numbers copied from what the doc and the committed migration each
-//!    already used, not a stylistic choice made here.
-//! 5. Prepend a fixed header naming this file as the source of truth.
+//!    timestamped table. The search text keeps the source's own (17- and
+//!    4-space) indentation; the generated replacement uses its own (12-
+//!    and 4-space) indentation. Those numbers are copied from what the
+//!    source and the committed migration each already used.
+//! 3. Prepend a fixed header.
 //!
-//! # The one deliberate byte the verification diff is not empty against
+//! # The header names the old source on purpose
 //!
-//! Verification proved this port byte-for-byte against the deleted
-//! Python's real output using the Python's own header text (`... by
-//! ci/gen-bootstrap-sql.py.`) — a genuinely empty `diff`, confirmed by
-//! SHA-256, not just visual inspection. [`HEADER`] below then has that one
-//! line updated to name `cargo xtask bootstrap-sql` instead, because
-//! `ci/gen-bootstrap-sql.py` no longer exists once this PR deletes it — a
-//! migration whose own comment names a deleted script is exactly the
-//! "documentation asserts something the code does not do" pattern
-//! `AGENTS.md` spends a great many words on elsewhere. So the one-line
-//! diff between the pre-PR committed `0002_bootstrap/up.sql` and what this
-//! module now generates is intentional and reviewed, not a port bug — see
-//! the PR description for both diffs side by side.
+//! [`HEADER`] still says the migration is generated from
+//! `docs/architecture.md` section 2.10. Changing it would change the bytes
+//! of `0002_bootstrap/up.sql`, a migration already applied to databases.
+//! The header stays as it is; `docs/architecture.md` points here.
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-const DOC: &str = "docs/architecture.md";
-const SECTION_START: &str = "### 2.10 Hand-written SQL";
-const SECTION_END: &str = "## 3. The send path";
+const SOURCE: &str = "schemas/bootstrap.sql";
 const OUTPUT: &str = "backends/migrations/postgres/0002_bootstrap/up.sql";
 
 /// `ts` in the Python script, verbatim and in the same order — the models
 /// that `@use(Timestamps)` and therefore need a `created_at`/`updated_at`
 /// default plus a `touch_updated_at` trigger. Models with their own one-off
 /// timestamp default (`DeliveryReceipt`, `AuditAnchor`, `RouteValidation`)
-/// are deliberately absent — they are hand-written directly in the fenced
-/// SQL block, not generated from this list.
+/// are deliberately absent — they are hand-written directly in
+/// `schemas/bootstrap.sql`, not generated from this list.
 const TIMESTAMPED_MODELS: [&str; 19] = [
     "App",
     "AppClient",
@@ -83,7 +67,8 @@ const TIMESTAMPED_MODELS: [&str; 19] = [
     "UserCredential",
 ];
 
-/// Byte-for-byte the Python `hdr` triple-quoted string.
+/// Byte-for-byte the Python `hdr` triple-quoted string (see the module doc
+/// for why it still names `docs/architecture.md`).
 const HEADER: &str = "-- 0002_bootstrap / up.sql\n\
 --\n\
 -- Everything cratestack-migrate does not emit: identifier and timestamp\n\
@@ -119,47 +104,9 @@ fn table_name(model: &str) -> String {
     snake
 }
 
-/// Every ```` ```sql\n...``` ```` fenced block in `text`, in document order,
-/// with the fence markers stripped — `re.findall(r"```sql\n(.*?)```", ...,
-/// re.S)`.
-fn sql_fences(text: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    let needle = "```sql\n";
-    while let Some(start) = rest.find(needle) {
-        let after_open = &rest[start + needle.len()..];
-        let Some(end) = after_open.find("```") else {
-            break;
-        };
-        out.push(&after_open[..end]);
-        rest = &after_open[end + 3..];
-    }
-    out
-}
-
-/// Steps 1-5 of this module's own doc, producing the full file contents
+/// Steps 1-3 of this module's own doc, producing the full file contents
 /// plus the raw (pre-header) line count used for the printed stat.
-fn render(doc: &str) -> Result<(String, usize), String> {
-    let start = doc
-        .find(SECTION_START)
-        .ok_or_else(|| format!("{SECTION_START:?} not found in {DOC}"))?;
-    let end = doc
-        .find(SECTION_END)
-        .ok_or_else(|| format!("{SECTION_END:?} not found in {DOC}"))?;
-    if end < start {
-        return Err(format!(
-            "{SECTION_END:?} appears before {SECTION_START:?} in {DOC}"
-        ));
-    }
-    let section = &doc[start..end];
-
-    let blocks = sql_fences(section);
-    let joined: String = blocks
-        .iter()
-        .map(|b| format!("{}\n", b.trim_end()))
-        .collect::<Vec<_>>()
-        .join("\n");
-
+fn render(joined: &str) -> Result<(String, usize), String> {
     let tables: Vec<String> = TIMESTAMPED_MODELS.iter().map(|m| table_name(m)).collect();
 
     let timestamps_search = format!(
@@ -205,7 +152,7 @@ fn render(doc: &str) -> Result<(String, usize), String> {
     if raw.contains("repeat for every table") {
         return Err(
             "bootstrap-sql: a 'repeat for every table' placeholder survived both \
-             replacements — the search text no longer matches docs/architecture.md \
+             replacements — the search text no longer matches schemas/bootstrap.sql \
              verbatim (indentation or wording drifted)"
                 .to_owned(),
         );
@@ -223,8 +170,8 @@ fn render(doc: &str) -> Result<(String, usize), String> {
 }
 
 pub fn generate(root: &Path, output: &Path) -> Result<Stats, String> {
-    let doc = fs::read_to_string(root.join(DOC)).map_err(|e| format!("{DOC}: {e}"))?;
-    let (rendered, raw_line_count) = render(&doc)?;
+    let source = fs::read_to_string(root.join(SOURCE)).map_err(|e| format!("{SOURCE}: {e}"))?;
+    let (rendered, raw_line_count) = render(&source)?;
     fs::write(output, &rendered).map_err(|e| format!("{}: {e}", output.display()))?;
     Ok(Stats {
         line_count: raw_line_count,
@@ -235,14 +182,14 @@ pub fn generate(root: &Path, output: &Path) -> Result<Stats, String> {
 /// `just bootstrap-sql-check` / the `migrations` CI job: regenerate into a
 /// scratch file and diff against the committed migration.
 pub fn check(root: &Path) -> Result<(), String> {
-    let doc = fs::read_to_string(root.join(DOC)).map_err(|e| format!("{DOC}: {e}"))?;
-    let (rendered, _) = render(&doc)?;
+    let source = fs::read_to_string(root.join(SOURCE)).map_err(|e| format!("{SOURCE}: {e}"))?;
+    let (rendered, _) = render(&source)?;
     let committed_path = root.join(OUTPUT);
     let committed = fs::read_to_string(&committed_path)
         .map_err(|e| format!("{}: {e}", committed_path.display()))?;
 
     if rendered == committed {
-        println!("bootstrap-sql-check: OK — {OUTPUT} matches docs/architecture.md §2.10");
+        println!("bootstrap-sql-check: OK — {OUTPUT} matches {SOURCE}");
         return Ok(());
     }
 
@@ -276,15 +223,15 @@ mod tests {
     }
 
     #[test]
-    fn sql_fences_extracts_every_block_in_order() {
-        let text = "prose\n```sql\nSELECT 1;\n```\nmore prose\n```sql\nSELECT 2;\n```\n";
-        let blocks = sql_fences(text);
-        assert_eq!(blocks, vec!["SELECT 1;\n", "SELECT 2;\n"]);
+    fn render_fails_loudly_if_a_placeholder_survives() {
+        let source = "-- ... repeat for every table using @use(Timestamps)\n";
+        assert!(render(source).is_err());
     }
 
     #[test]
-    fn render_fails_loudly_if_the_section_markers_move() {
-        let doc = "no markers here";
-        assert!(render(doc).is_err());
+    fn render_prepends_the_header() {
+        let (out, lines) = render("SELECT 1;\n").unwrap();
+        assert_eq!(out, format!("{HEADER}SELECT 1;\n"));
+        assert_eq!(lines, 1);
     }
 }
