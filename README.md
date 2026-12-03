@@ -30,6 +30,19 @@ just demo
 
 That brings up a scratch Postgres, the gateway, the worker, a fake Orange, and the admin console, wired together with a provisioned client — and a message reaches `delivered` without a single real SMS being sent. `docker compose -f compose.dev.yaml --profile console logs demo-app` shows the whole round trip proved for you, end to end, including a real signed webhook that verifies (`examples/node/demo-app`).
 
+## How it works
+
+- [Architecture (arc42)](docs/architecture/README.md): goals, context, building blocks, decisions, glossary.
+- [A tour of the repository](docs/repository-tour.md): the folders, the stack and the design notes.
+- [Integrating with vsms](docs/integrating.md): send a message and read its state.
+- [Receiving webhooks](docs/receiving-webhooks.md): the events, and the sealed and HMAC delivery modes.
+- [Known limitations](docs/known-limitations.md): what is accepted on purpose.
+- [Roadmap](docs/roadmap.md) and [open questions](OPEN_QUESTIONS.md).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

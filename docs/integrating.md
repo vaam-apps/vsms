@@ -6,7 +6,7 @@ Everything below works against a local stack with no Orange or MTN account, no r
 
 ## 1. Get a credential
 
-vsms has no API keys and no shared secrets. A caller is an **`AppClient`** holding an Ed25519 private key, and every request is a COSE_Sign1 message signed with it. The gateway answers with a message signed by its own key, which you pin. (A deployment that serves other applications can also run an OpenID Provider and mint short-lived bearer tokens for a *machine client*; see [Machine clients and tokens](#machine-clients-and-tokens) below. It is off unless the operator turns it on; when the deployment lists `machine_tokens`, the API accepts that token as a bearer beside the signed envelope.)
+vsms has no API keys and no shared secrets. A caller is an **`AppClient`** holding an Ed25519 private key, and every request is a COSE_Sign1 message signed with it. The gateway answers with a message signed by its own key, which you pin. (A deployment that serves other applications can also run an OpenID Provider and mint short-lived bearer tokens for a *machine client*; see [Machine clients and tokens](receiving-webhooks.md#machine-clients-and-tokens) below. It is off unless the operator turns it on; when the deployment lists `machine_tokens`, the API accepts that token as a bearer beside the signed envelope.)
 
 Make your key, then give the operator its public half:
 
@@ -73,7 +73,7 @@ Runnable: [`examples/node/sms-send-example`](../examples/node/sms-send-example/s
 
 ### Other languages
 
-The operator console signs in the browser (VS-5b, `docs/design/console-pairing.md`), and `examples/node/demo-app` signs through the Node SDK. There is no compatibility mode to fall back on. A deployment that permits `machine_tokens` and writes an `op:` block also serves a token endpoint (the OpenID Provider VS-4 deleted, restored by VSA-3a; see [Machine clients and tokens](#machine-clients-and-tokens)), and there is no human login yet.
+The operator console signs in the browser (VS-5b, `docs/design/console-pairing.md`), and `examples/node/demo-app` signs through the Node SDK. There is no compatibility mode to fall back on. A deployment that permits `machine_tokens` and writes an `op:` block also serves a token endpoint (the OpenID Provider VS-4 deleted, restored by VSA-3a; see [Machine clients and tokens](receiving-webhooks.md#machine-clients-and-tokens)), and there is no human login yet.
 
 To integrate from another language today, implement the signed transport directly: a COSE_Sign1 envelope (Ed25519, `application/json` payloads only) bound to the method, route, audience `vsms`, the called operation's contract digest, a fresh nonce and the issued-at time, and verification of the answer against the pinned server keys. The wire contract is cratestack's signed transport (its ADR 0006); [`backends/crates/sms-api/src/envelope.md`](../backends/crates/sms-api/src/envelope.md) says what vsms adds to it. `sms-gateway routes` prints the full route table and needs no database.
 

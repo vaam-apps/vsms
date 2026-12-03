@@ -176,7 +176,7 @@ the integration guide.
 
 An endpoint is delivered to in one of two modes, `sealed` (recommended) or
 `hmac` (the original `X-Sms-Signature` scheme, kept for receivers that have not
-moved; [Receiving webhooks](integrating.md#7-receiving-webhooks) says how to
+moved; [Receiving webhooks](receiving-webhooks.md#7-receiving-webhooks) says how to
 choose). **Both SDKs open sealed deliveries only; neither ships an HMAC
 verifier**, and an `hmac` receiver verifies the signature itself (the scheme is
 in the integration guide, and `examples/node/webhook-receiver/src/signature.ts`
