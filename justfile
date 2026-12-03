@@ -277,7 +277,7 @@ schema-check:
 docs-pdf:
 	{{_cargo}} xtask docs-pdf
 
-# Regenerate 0002_bootstrap from §2.10 of the design doc
+# Regenerate 0002_bootstrap from schemas/bootstrap.sql
 bootstrap-sql:
 	{{_cargo}} xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql
 

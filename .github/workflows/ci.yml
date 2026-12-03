@@ -49,8 +49,8 @@ jobs:
   #     migration jobs.
   #   - `backends/migrations/**` reaches Rust: sms-migrate's `build.rs`
   #     embeds every `up.sql`/`up.pre.sql` via `include_str!`.
-  #   - `docs/architecture.md` reaches the migrations job: §2.10 is the
-  #     source `cargo xtask bootstrap-sql` generates `0002_bootstrap` from.
+  #   - `schemas/bootstrap.sql` (under `schemas/**`) is the source
+  #     `cargo xtask bootstrap-sql` generates `0002_bootstrap` from.
   #   - `backends/**` reaches the js job: `just client-check` builds
   #     sms-gateway and diffs the generated client's calls against its routes.
   #   - `examples/node/webhook-receiver/**` reaches the live job, which
@@ -148,7 +148,6 @@ jobs:
               - 'backends/**'
               - '.xtask/**'
               - 'ci/test-state-machine.sql'
-              - 'docs/architecture.md'
               - '**/Cargo.toml'
               - 'Cargo.lock'
               - '.github/workflows/ci.yml'
