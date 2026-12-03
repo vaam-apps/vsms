@@ -27,32 +27,7 @@ A raw query against `messages` is therefore not the same query written by hand. 
 
 ### The named exceptions
 
-| Exception                        | Where                                                                              | Why the delegates can't do it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| DDL and migrations               | `backends/migrations/**`, `backends/apps/sms-migrate/src/main.rs`                  | Triggers, partial indexes, foreign keys, column defaults. Not data access; the emitter produces none of it. `sms-migrate` (replacing the old `psql`-based `deploy/migrate.Dockerfile`) is the runner that applies this DDL via `cratestack::sqlx::raw_sql` — same exception, same reasoning, just executed from Rust instead of a shell script now.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Advisory locks                   | `backends/crates/sms-worker/src/lease.rs`                                          | `pg_try_advisory_lock` / `pg_advisory_unlock`. Not a table.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Live-Postgres test harness       | `backends/crates/sms-test-support/src/lib.rs`                                      | The shared harness (`AGENTS.md`'s "The live suites run in CI now" section) takes its own advisory lock (a distinct namespace from `lease.rs`'s own `NS`) to serialise the ensure-template-migrated / drop-and-recreate-this-binary's-database sequence, and issues `CREATE DATABASE ... TEMPLATE` / `DROP DATABASE ... WITH (FORCE)` to give each test binary its own scratch database. Both are the same two categories the rows immediately above and below already cover — advisory locks, and DDL/database-catalog operations — just never previously attached to this file, a gap found while porting `ci/assert-no-raw-sqlx.sh` to `cargo xtask no-raw-sqlx`: the script's own allowlist had carried this path since the harness landed, `CONTRIBUTING.md` never had a matching row. Not a schema model, so nothing for row-level policy/audit/`@@emit`/`@version` to apply to — this manages the database a test *runs against*, not a table inside it.                                                                                                                                                                                                                                                                                                                                                           |
-| `LISTEN` / `NOTIFY`              | `backends/crates/sms-worker/src/notify.rs`, `backends/crates/sms-api/src/cache.rs` | Cache-invalidation fan-out. No delegate expression exists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Readiness probe                  | `backends/apps/sms-gateway/src/health.rs`                                          | `GET /readyz` (#157) round-trips a bare `SELECT 1` on the pool to prove the database is reachable. There is no model this check is *about* — it reads no application row — so there is nothing for row-level policy, audit, outbox, or `@version` to apply to. A delegate call would also fail #157's other named trap: any real table read on an unauthenticated route is a query-amplification DoS surface, which a policy-free connectivity ping is not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Outbox age telemetry             | `backends/crates/sms-worker/src/drain.rs`                                          | The `drain` role (#39) alerts on oldest-undelivered age, not just on errors — a stalled outbox with zero errors is exactly as silent as one full of retries. `cratestack_event_outbox` is the framework's own internal bookkeeping table (created lazily by `ensure_event_outbox_table`), not one of `schema.cstack`'s models, so no delegate exists to read it. Same reasoning as the readiness probe: no row-level policy to bypass (the table isn't ours), no audit trail to skip (a `SELECT` isn't a mutation), no `@version`/soft-delete concern (it isn't a model).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Outbox reap and poison-row alert | `backends/crates/sms-worker/src/jobs/reap_outbox.rs`                               | The `reap_outbox` job (#42) deletes delivered `cratestack_event_outbox` rows past a 24h retention and alerts on still-undelivered rows past `attempts > 5` (§7.5). Same table as the row above, same reasoning: no model, no delegate, nothing for row-level policy/audit/`@version` to apply to. Poison rows are never deleted, only logged — see that file's own module doc for why "reap" means "delete delivered rows," not "delete poison rows."                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Worker lock visibility           | `backends/crates/sms-api/src/worker_locks.rs`                                      | The Workers screen (#57) answers "which node holds which singleton lock" from `pg_locks` joined against `pg_stat_activity` — Postgres's own lock catalog, not one of `schema.cstack`'s models, so no delegate exists to read it. No row-level policy applies to a system catalog, a `SELECT` writes no audit row regardless, and neither `@version` nor soft-delete concerns a catalog view. See that file's own module doc for what was verified live (not assumed) about what `pg_locks` actually reports for a session advisory lock, and why two workers holding the same role's lock can never show up as two granted rows there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Reserved-role-key test fixture   | `backends/crates/sms-api/tests/reserved_role_live_postgres.rs`                     | #194's own guard-failure proof needs a `Role` row keyed `"system"` — a row `roles_key_not_reserved_check` (§2.10) makes unreachable through any real path, on purpose. `seed_reserved_role_account` briefly `ALTER TABLE ... DROP CONSTRAINT`s it, seeds the row through the real `db.role().create()` delegate, then restores the constraint before returning — the constraint drop is the only raw SQL; every data write still goes through a real delegate. Not production data access, and not a fourth-guarantee bypass: nothing about a test-only, immediately-restored schema constraint has an audit trail, row-level policy, or `@version` concern to begin with.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Audit-row hashing and reading    | `backends/crates/sms-api/src/audit_log.rs`                                         | Folds every `cratestack_audit` row in a period into a hash chain (`anchor_audit`, #68) so tampering with the audit log is detectable, and (#58) reads a filtered/paged window of the same table for the console's own audit-log screen. Same reasoning as the two outbox rows above: `cratestack_audit` is bootstrapped lazily by `ensure_audit_table` (`cratestack-sqlx`'s own internal table, not one of `schema.cstack`'s models), so no delegate exists to read it — no row-level policy to bypass, no audit trail to skip (a `SELECT` isn't a mutation, and auditing the audit table is circular besides), no `@version`/soft-delete concern. The anchors themselves (`AuditAnchor`) are a real schema model with a real delegate, read and written the normal way — only the raw audit rows being anchored or browsed need this exception. Moved here from `backends/crates/sms-worker/src/jobs/anchor_audit.rs` (#58): the console's own audit-chain-status procedure needed the identical hashing/verification logic `anchor_audit` already had, and `sms-api` cannot depend on `sms-worker` (the dependency runs the other way), so the read/hash logic moved down to where both callers can reach it rather than being duplicated. `anchor_audit.rs` itself now imports it and contains no raw SQL of its own. |
-| Audit-row tamper test            | `backends/crates/sms-worker/tests/anchor_audit_live_postgres.rs`                   | The house standard of proving a guard can actually fail (`AGENTS.md`) means this suite has to simulate the exact attack `anchor_audit` defends against: an actor with direct Postgres access editing a `cratestack_audit` row after it was anchored. There is no delegate for that table at all — not even a read one outside the exception above — so a test proving tamper-evidence has no non-raw way to tamper. This is a test-only exception: it exercises the same table the row above already names, for the same underlying reason (no delegate exists), just from the attacker's side of the same table rather than the defender's.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-
-That is the complete list, and `cargo xtask no-raw-sqlx` enforces it (the deleted `ci/assert-no-raw-sqlx.sh`'s Rust successor — see `AGENTS.md`'s xtask section for why every CI check in this repo now lives there instead of in a shell/Python script). Adding a twelfth entry should feel like a design decision, because it is one — put the reasoning in the PR.
-
-Two things people reach for that are **not** exceptions:
-
-- **Transactions.** Every delegate builder has `.run_in_tx(&mut tx, &ctx)`. Delegates inside a caller-managed transaction still write their audit and outbox rows into that transaction. `cratestack::run_in_isolated_tx(pool, isolation, closure)` handles `SERIALIZABLE` with 40001 retries.
-- **Row locking.** `.for_update()` exists on `find_many` and `find_unique` and appends a real `FOR UPDATE`.
-
-The one genuine gap is **`SKIP LOCKED`**, which the framework cannot express — `skip_locked()`, `nowait()` and `lock_mode()` are all compile errors. The claim loops use optimistic compare-and-swap on `@version` instead, treating `CratestackError::PreconditionFailed` as "another worker won". That is better here regardless: no lock is held across the provider HTTP call.
-
-One trap in that pattern. `CratestackError::Forbidden` is **ambiguous** — the framework returns it both when the update policy denies and when the row is gone, because both produce zero rows. Do not fold it into the "lost the race" branch; log it. Swallowing it hides a policy regression as unexplained throughput loss.
-
----
+The table is on its own page: [the named exceptions](docs/raw-sql-exceptions.md#the-named-exceptions).
 
 ## R2 — State transitions are proposed by Rust and decided by Postgres
 
@@ -138,111 +113,19 @@ Full statement, with the layer table and the reasoning, is in `AGENTS.md`'s own 
 
 ## Changing the schema
 
-`schemas/vsms.cstack` is the source of truth for the model layer. `0002_bootstrap` is generated from §2.10 of the design doc, so the document and the SQL cannot drift.
-
-```bash
-# 1. edit schemas/vsms.cstack
-
-# 2. regenerate the framework migration — --out-dir is the *parent* of the
-#    backend directory `migrate diff` writes into (it writes
-#    "<out-dir>/postgres/<timestamp>_<name>/{up,up.pre,down}.sql", never
-#    "<out-dir>/<timestamp>_<name>/..."; passing backends/migrations/postgres
-#    here would double-nest it as .../postgres/postgres/...)
-cratestack migrate diff --schema schemas/vsms.cstack \
-  --out-dir backends/migrations --backend postgres --name <change_name>
-# copy the output over backends/migrations/postgres/0001_init/{up,up.pre,down}.sql
-# — up.pre.sql only exists when the generator scaffolds one for a blocking
-# migration — then: rm -f backends/migrations/postgres/schema.snapshot.json
-# (this repo doesn't commit it — see AGENTS.md's "Regenerating migrations")
-
-# 3. if you touched §2.10 of the design doc, regenerate the bootstrap SQL
-cargo xtask bootstrap-sql backends/migrations/postgres/0002_bootstrap/up.sql
-
-# 4. prove it applies to an empty database, and that the machines still hold
-createdb vsms_check
-DATABASE_URL=postgres://localhost/vsms_check cargo run -q -p sms-migrate
-psql postgres://localhost/vsms_check -v ON_ERROR_STOP=1 -f ci/test-state-machine.sql
-dropdb vsms_check
-
-# 5. once crates exist, prove it still EXPANDS — not just parses
-cargo check -p sms-api
-```
-
-**Once a deployment has applied `0001_init`, do not regenerate it** — `sms-migrate` records migrations by name and would never run the new file there. Ship the change as a forward migration instead (`0004_import_to_imported` rewrote enum values; `0005_sso_federation` added two models, `0006_client_keys` one more). For new models: copy the generator's `CREATE TABLE`/index/FK statements into the new migration's `up.sql` (and the `DROP`s into `down.sql`), add the hand-written defaults and indexes the emitter cannot write, and add a `(directory, tables)` entry to `ADDED_BY_LATER` in `.xtask/src/migrations_current.rs` — `cargo xtask migrations-current` then strips them from the generator output before comparing with `0001_init` and requires your copy to match the generator verbatim. For a **dropped** model (`0009_drop_openid_provider` dropped five), the migration's `up.sql` is the `DROP TABLE`s, its `down.sql` refuses (a drop is not reversible), and a `(directory, tables)` entry in `DROPPED_BY_LATER` makes the same command remove those tables' statements from `0001_init` before comparing; it fails if the migration does not drop every one of them.
-
-Step 5 is not redundant with step 4, and the distinction has bitten this project already. `cratestack-parser` and `cratestack-migrate` will both happily accept a schema that `include_server_schema!` refuses to compile. A schema can be valid to two of the three tools and still not build.
+This section is on its own page: [changing the schema](docs/changing-the-schema.md#changing-the-schema).
 
 ## Schema constraints that are not obvious
 
-Every one of these was found by running the toolchain, not by reading its documentation. [§2.0](docs/architecture.md#20-grammar-and-emitter-constraints) has the full table with the exact error each produces.
-
-- **Exactly one whitespace character** between a field name and its type. No column alignment — `id  Cuid` fails with `invalid type reference:`.
-- **The parser is line-based.** An `@@allow` cannot wrap onto a second line.
-- **`@use(Mixin)` is single-`@`.** `@@use` parses, is silently retained as an unknown attribute, and does not expand the mixin. There is no error.
-- **A misspelled `@@allow` action is silently dropped**, and deny-by-default then makes that operation unreachable.
-- **No model may declare a list field.** `String[]` and `Int[]` panic `include_server_schema!`. Multi-values are space-delimited strings with sentinel separators — `" a b "` not `"a b"`, so `.contains(" a ")` cannot false-match `ab`. `sms-core` owns `pack()` / `unpack()`.
-- **Any `@default(...)` excludes the field from the create input**, literals included.
-- **Ids must be lowercase alphanumeric, no separator.** `Cuid` is format-guarded as `[a-z0-9]{2,32}` on REST query filters, so a `msg_` prefix makes `GET /messages?id=…` return 400. `cs_cuid()` emits 23 chars.
-- **No `@@index`, no foreign keys, no triggers** come out of the emitter. All hand-written in `0002_bootstrap`.
-- **`pluralize()` is naive** (`ends_with('s') ? +"es" : +"s"`) and there is no `@@map`. Model names here were chosen to pluralise cleanly — `WebhookDelivery` would have become `webhook_deliverys`, which is why the model is `WebhookAttempt`.
+This section is on its own page: [changing the schema](docs/changing-the-schema.md#schema-constraints-that-are-not-obvious).
 
 ## Pull request titles are conventional commits, and the release depends on it
 
-The title, not the body, and not the individual commits:
-
-```text
-type(optional scope)!: subject
-```
-
-`type` is one of `feat` `fix` `docs` `style` `refactor` `perf` `test` `build`
-`ci` `chore` `revert`. The `!` marks a breaking change (a `BREAKING CHANGE:`
-footer in the PR body does the same).
-
-This is not a style preference. This repository squash-merges with
-`PR_TITLE`, so the title becomes the subject of the single commit that lands
-on `main` — and `release-please.yml` reads exactly that subject to decide
-whether there is a release to propose and how big it is:
-
-| subject                                    | effect on the next release             |
-| ------------------------------------------ | -------------------------------------- |
-| `feat: …`                                  | minor bump (`0.3.1` → `0.4.0`)         |
-| `fix: …`, and every other type             | patch bump (`0.3.1` → `0.3.2`)         |
-| `feat!: …`, or a `BREAKING CHANGE:` footer | minor while `0.x`, major after `1.0.0` |
-| `Fix the DLR contract` — no type           | **invisible**; contributes nothing     |
-
-That last row is the one that matters. A non-conventional subject is not
-rejected by release-please, it is *ignored* — so a release containing it
-simply describes less than it shipped, and a release containing only such
-commits never gets proposed at all. `.github/workflows/pr-title.yml` is what
-stops that happening; it runs on `edited` as well as `opened`, so fixing a
-title re-runs the check on its own.
-
-Scope is free-form and optional. `fix(sms-worker):`, `feat(sms-api):`,
-`ci:`, `docs:` are all fine; scopes are not used to route the version
-anywhere, they only read better in `CHANGELOG.md`.
+This section is on its own page: [pull request titles and releases](docs/releasing.md#pull-request-titles-are-conventional-commits-and-the-release-depends-on-it).
 
 ## Releasing
 
-Nobody hand-writes a version bump. Every merge to `main` updates a standing
-`chore: release X.Y.Z` pull request that carries the changelog and every
-version this repository owns — the three manifests, the eighteen compose
-image defaults, its own manifest file. Merging that PR creates the tag,
-which is what `release.yml` triggers on to publish images, the chart, and
-both SDKs.
-
-Two things a release still needs a human for, by design:
-
-- **Prose.** `docs/runbooks/*.adoc` and `deploy/.env.example` describe the
-  compose defaults in sentences that are partly historical narrative, so
-  they are deliberately not auto-bumped — see `release-please.yml`'s own
-  comment.
-- **`examples/node/demo-app`'s `@vaam-apps/vsms-node` range.** The new SDK
-  version does not exist on npm until `release.yml` has run, minutes after
-  the release PR merges, and pnpm's 24h quarantine then forces a two-commit
-  dance. It is a follow-up PR, every time.
-
-Run `just release-versions` before opening any PR that touches a version —
-it is also in `just all-checks` and `just ci`.
+This section is on its own page: [pull request titles and releases](docs/releasing.md#releasing).
 
 ## Docs↔skills parity
 
