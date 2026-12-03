@@ -2,7 +2,7 @@
 
 This page is a part of [receiving webhooks](receiving-webhooks.md). It says how to check each delivery mode.
 
-### Sealed mode
+## Sealed mode
 
 Choose an audience **only you can have**: your own origin (`https://hooks.example.com`) is the natural one. The gateway gives each name to one endpoint, so a generic name may be taken, and the operator creating your endpoint cannot be asked to guess. It cannot be `vsms`.
 
@@ -44,7 +44,7 @@ If you run your own cratestack `EnvelopeLayer` instead of an SDK, declare the ro
 
 [`examples/node/webhook-receiver`](../examples/node/webhook-receiver) is a complete, correct implementation of all three for a sealed endpoint. Its opener is checked in CI against a delivery the gateway's own sealer produced, in two languages, and against a live `sms-worker` in a separate process.
 
-### HMAC mode
+## HMAC mode
 
 An `hmac` endpoint's deliveries are what they have always been. The body is the four-field envelope (`id`, `type`, `occurredAt`, `data`: no `eventId`, `appId` or `endpointId`), and four headers carry the rest:
 

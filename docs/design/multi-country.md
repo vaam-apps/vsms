@@ -27,13 +27,13 @@ careful about.** `sms-msisdn`'s hand-rolled plan gets two things right that a na
 misses: the `63x`/`643`–`649` blocks are syntactically well-formed but unallocated, and the `88x`
 toll-free range is 8 digits where every other number is 9. libphonenumber agrees on both, unprompted:
 
-| input | today's `sms-msisdn` | libphonenumber |
-|---|---|---|
-| `+237677123456` | `Mobile` | `Mobile`, valid |
-| `+237222123456` | `FixedLine` | `FixedLine`, valid |
-| `+237631234567` | `Unallocated` | `Unknown`, **invalid** |
-| `+23788123456` | `TollFree` | `TollFree`, valid |
-| `677123456`, `00237677123456` | normalised | normalised identically |
+| input                         | today's `sms-msisdn` | libphonenumber         |
+| ----------------------------- | -------------------- | ---------------------- |
+| `+237677123456`               | `Mobile`             | `Mobile`, valid        |
+| `+237222123456`               | `FixedLine`          | `FixedLine`, valid     |
+| `+237631234567`               | `Unallocated`        | `Unknown`, **invalid** |
+| `+23788123456`                | `TollFree`           | `TollFree`, valid      |
+| `677123456`, `00237677123456` | normalised           | normalised identically |
 
 That is a validation of the existing crate, not a reason to distrust it. The swap widens it rather
 than correcting it.

@@ -12,15 +12,15 @@ VSMS is an application-to-person (A2P) SMS gateway for Cameroon, sending one-tim
 
 The concrete data categories, and where each lives, drawn from the system's schema definition (`schemas/vsms.cstack`):
 
-| Data | Field(s) | Model | Personal data? | Notes |
-|---|---|---|---|---|
-| Recipient phone number (MSISDN), plaintext | `msisdn` | `Message`, `OptOut` | Yes — marked `@pii` in the schema | E.164 format, e.g. `+237...` |
-| Recipient phone number, hashed | `msisdnHash` | `Message`, `OptOut` | Pseudonymised — see §1a below | Used for dedupe, opt-out matching, analytics |
-| Message text | `body` | `Message` | Yes | **Stored in plaintext for all classes, including OTP** — see below |
-| Message text, hashed | `bodyHash` | `Message` | Pseudonymised — same scheme as `msisdnHash` | |
-| Delivery status / carrier response | `state`, provider refs, raw carrier payload | `Message`, `DeliveryReceipt` | Metadata; `DeliveryReceipt.rawPayload` may echo carrier-side data | |
-| Audit trail (before/after snapshots of every write) | — | `cratestack_audit` (framework table, not a schema model) | Redacted at write time — see §1a | Captures actor, operation, timestamps |
-| Outbound event/webhook payloads | `to` (recipient), `clientRef`, state, etc. | `cratestack_event_outbox` → delivered to app-configured webhook endpoints | Yes, unless masked | `to` is masked by default (`WebhookEndpoint.maskRecipient`, default-on per the design doc), but an app can turn masking off for its own webhook |
+| Data                                                | Field(s)                                    | Model                                                                     | Personal data?                                                    | Notes                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Recipient phone number (MSISDN), plaintext          | `msisdn`                                    | `Message`, `OptOut`                                                       | Yes — marked `@pii` in the schema                                 | E.164 format, e.g. `+237...`                                                                                                                    |
+| Recipient phone number, hashed                      | `msisdnHash`                                | `Message`, `OptOut`                                                       | Pseudonymised — see §1a below                                     | Used for dedupe, opt-out matching, analytics                                                                                                    |
+| Message text                                        | `body`                                      | `Message`                                                                 | Yes                                                               | **Stored in plaintext for all classes, including OTP** — see below                                                                              |
+| Message text, hashed                                | `bodyHash`                                  | `Message`                                                                 | Pseudonymised — same scheme as `msisdnHash`                       |                                                                                                                                                 |
+| Delivery status / carrier response                  | `state`, provider refs, raw carrier payload | `Message`, `DeliveryReceipt`                                              | Metadata; `DeliveryReceipt.rawPayload` may echo carrier-side data |                                                                                                                                                 |
+| Audit trail (before/after snapshots of every write) | —                                           | `cratestack_audit` (framework table, not a schema model)                  | Redacted at write time — see §1a                                  | Captures actor, operation, timestamps                                                                                                           |
+| Outbound event/webhook payloads                     | `to` (recipient), `clientRef`, state, etc.  | `cratestack_event_outbox` → delivered to app-configured webhook endpoints | Yes, unless masked                                                | `to` is masked by default (`WebhookEndpoint.maskRecipient`, default-on per the design doc), but an app can turn masking off for its own webhook |
 
 **A known defect, disclosed here because it changes the facts counsel is reasoning about.** The design document states that for `class = otp` the send procedure sets `body = null`, storing only the hash and length, on the reasoning that "an OTP gateway that stores OTP plaintext for 90 days is a credential database." **The implementation does not do this.** `backends/crates/sms-api/src/procedures.rs:624` writes `body: Some(body)` unconditionally, with no message-class check, so one-time-password text is currently retained in plaintext for the full 90-day window and is readable over the API (the `@sensitive` marker redacts audit snapshots only — it is not a confidentiality control). Tracked as issue #165. **It has since been decided not to redact OTP bodies**, so counsel should treat OTP content as **stored, and remaining stored**, not as a defect about to disappear.
 
@@ -40,13 +40,13 @@ One more fact relevant to any minimisation design: rotating the pepper (changing
 
 The schema declares intent via a `@@retain(days: N)` annotation, but **no purge job exists yet** — see §5. Current declared values:
 
-| Model | Declared retention | Contains |
-|---|---|---|
-| `Message` | 90 days | plaintext `msisdn`, optional `body`, hashes, delivery metadata |
-| `DeliveryReceipt` | 90 days | carrier delivery status, raw carrier payload |
-| `Job` (internal work queue) | 14 days | operational, not personal data |
-| `WebhookAttempt` (outbound webhook delivery log) | 30 days | may echo message metadata sent to an app's own webhook |
-| `OptOut` (STOP/suppression list) | **no declared limit** | plaintext `msisdn` + hash, indefinite by design — this is the record that prevents re-sending to someone who opted out, and dropping it would defeat its own purpose |
+| Model                                            | Declared retention    | Contains                                                                                                                                                             |
+| ------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Message`                                        | 90 days               | plaintext `msisdn`, optional `body`, hashes, delivery metadata                                                                                                       |
+| `DeliveryReceipt`                                | 90 days               | carrier delivery status, raw carrier payload                                                                                                                         |
+| `Job` (internal work queue)                      | 14 days               | operational, not personal data                                                                                                                                       |
+| `WebhookAttempt` (outbound webhook delivery log) | 30 days               | may echo message metadata sent to an app's own webhook                                                                                                               |
+| `OptOut` (STOP/suppression list)                 | **no declared limit** | plaintext `msisdn` + hash, indefinite by design — this is the record that prevents re-sending to someone who opted out, and dropping it would defeat its own purpose |
 
 These are the schema's declared intentions, not verified against any legal requirement — they are exactly what's in question in this briefing.
 

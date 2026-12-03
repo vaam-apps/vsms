@@ -21,31 +21,31 @@ flowchart TB
 
 ## Containers
 
-| Container | Code | What it does |
-|---|---|---|
-| `sms-gateway` | [`backends/apps/sms-gateway`](../../backends/apps/sms-gateway) | The API server. It serves the CrateStack router, the procedures and the event subscribers of `sms-api`. Stateless: run N of it. |
-| `sms-worker` | [`backends/apps/sms-worker`](../../backends/apps/sms-worker) | All background work, in one binary. Roles are chosen at start-up; singleton roles elect themselves with a Postgres advisory lock (spec §7.1, §7.2). |
-| `admin` | [`frontends/apps/admin`](../../frontends/apps/admin) | The optional operator console (rule R4). |
-| `sms-migrate` | [`backends/apps/sms-migrate`](../../backends/apps/sms-migrate) | Applies the committed migrations once, under an advisory lock. |
-| PostgreSQL | — | The system of record, the queues and the state machines. |
+| Container     | Code                                                           | What it does                                                                                                                                        |
+| ------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sms-gateway` | [`backends/apps/sms-gateway`](../../backends/apps/sms-gateway) | The API server. It serves the CrateStack router, the procedures and the event subscribers of `sms-api`. Stateless: run N of it.                     |
+| `sms-worker`  | [`backends/apps/sms-worker`](../../backends/apps/sms-worker)   | All background work, in one binary. Roles are chosen at start-up; singleton roles elect themselves with a Postgres advisory lock (spec §7.1, §7.2). |
+| `admin`       | [`frontends/apps/admin`](../../frontends/apps/admin)           | The optional operator console (rule R4).                                                                                                            |
+| `sms-migrate` | [`backends/apps/sms-migrate`](../../backends/apps/sms-migrate) | Applies the committed migrations once, under an advisory lock.                                                                                      |
+| PostgreSQL    | —                                                              | The system of record, the queues and the state machines.                                                                                            |
 
 ## Libraries
 
-| Crate | Role |
-|---|---|
-| `sms-api` | The generated CrateStack surface: models, policies, REST router, procedures. |
-| `sms-config` | The YAML deployment configuration of `sms-gateway` and `sms-worker`. |
-| `sms-core` | Conventions shared across the gateway. |
-| `sms-encoding` | GSM-7 or UCS-2 analysis, normalisation and transliteration of SMS bodies. |
-| `sms-msisdn` | E.164 normalisation and line-type classification, every country, Cameroon by default. |
-| `sms-routing` | The pure route-selection engine (spec §6.3). |
-| `sms-provider` | The `SmsProvider` trait every adapter implements. |
-| `sms-provider-http` | The shared HTTP transport classification of the HTTP adapters. |
-| `sms-provider-orange-cm`, `sms-provider-mtn`, `sms-provider-aws-sms` | One adapter per carrier. |
-| `sms-webhook` | Outbound webhook delivery, sealed or HMAC. |
-| `sms-worker` | The worker as a library: roles, leases and claim loops. |
-| `sms-metrics` | The Prometheus metrics of the gateway and the worker. |
-| `sms-auth` | Stores over the CrateStack delegates for the sign-in paths a deployment turns on (spec §4.9, §4.10). |
+| Crate                                                                | Role                                                                                                 |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `sms-api`                                                            | The generated CrateStack surface: models, policies, REST router, procedures.                         |
+| `sms-config`                                                         | The YAML deployment configuration of `sms-gateway` and `sms-worker`.                                 |
+| `sms-core`                                                           | Conventions shared across the gateway.                                                               |
+| `sms-encoding`                                                       | GSM-7 or UCS-2 analysis, normalisation and transliteration of SMS bodies.                            |
+| `sms-msisdn`                                                         | E.164 normalisation and line-type classification, every country, Cameroon by default.                |
+| `sms-routing`                                                        | The pure route-selection engine (spec §6.3).                                                         |
+| `sms-provider`                                                       | The `SmsProvider` trait every adapter implements.                                                    |
+| `sms-provider-http`                                                  | The shared HTTP transport classification of the HTTP adapters.                                       |
+| `sms-provider-orange-cm`, `sms-provider-mtn`, `sms-provider-aws-sms` | One adapter per carrier.                                                                             |
+| `sms-webhook`                                                        | Outbound webhook delivery, sealed or HMAC.                                                           |
+| `sms-worker`                                                         | The worker as a library: roles, leases and claim loops.                                              |
+| `sms-metrics`                                                        | The Prometheus metrics of the gateway and the worker.                                                |
+| `sms-auth`                                                           | Stores over the CrateStack delegates for the sign-in paths a deployment turns on (spec §4.9, §4.10). |
 
 Test and demo crates: `sms-fake-orange`, `sms-fake-aws`, `sms-fake-oidc`, `sms-test-support`, and
 the `vsms-demo-seed` app. None of them is a production binary.
